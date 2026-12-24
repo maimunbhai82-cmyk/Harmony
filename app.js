@@ -359,19 +359,61 @@ function openLive(i){modeLive=i;go('Discover')}
 function marketButtons(){
  return '<div class="line picks">'+markets.map(([name],i)=>button(name,'chooseMarket('+i+')',market===i?'active':'')).join('')+'</div>'
 }
-function openSong(i){
- const link=safeLink(liveItems[i]?.link)
- if(link){if(!guest()){audio.pause();publish()}location.assign(link)}
+let artistTracks=[],pendingSong,choices=[]
+const normSong=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'')
+function sources(){return library.filter(t=>!t.p&&!String(t.id).startsWith('commons-')&&urls.has(t.id))}
+function matchTrack(t,pool){
+ const saved=pool.find(x=>x.id===d.links?.[t.link])
+ if(saved)return saved
+ const matches=pool.filter(x=>normSong(x.title)===normSong(t.title)&&normSong(t.artist)&&normSong(x.artist)===normSong(t.artist))
+ return matches.length===1?matches[0]:null
 }
+function openSong(i,artist=false){
+ if(guest())return say('Host controls playback')
+ const songs=artist?artistTracks:liveItems
+ const t=songs[i]
+ if(!t)return
+ const pool=sources(),match=matchTrack(t,pool)
+ pendingSong={t,songs}
+ if(match)return playLinked(match)
+ choices=pool
+ popup('<h2>'+esc(t.title)+'</h2><p>'+esc(t.artist)+'</p><p>This chart provides song details. Choose your own recording to play it in Harmony.</p><input type=file accept="audio/*" onchange="linkFile(this.files[0])">'+button('Connect library','modal.close();streamDialog()')+(pool.length?'<h3>Link an existing track</h3><input placeholder="Filter library" oninput="filterChoices(this.value)"><div id=choicesBox></div>':''))
+ if(pool.length)filterChoices('')
+}
+function filterChoices(q){
+ $('#choicesBox').innerHTML=choices.map((x,i)=>normSong(x.title+' '+(x.artist||'')).includes(normSong(q))?button(x.title+' · '+(x.artist||'Local'),'playLinked(choices['+i+'])'):'').filter(Boolean).slice(0,40).join(' ')
+}
+function linkFile(f){
+ if(!f)return
+ if(!/\.(mp3|wav|m4a|flac|aac|ogg|opus|webm|oga)$/i.test(f.name)&&!f.type.startsWith('audio/'))return say('Choose an audio file')
+ const id=f.name+'|'+f.size
+ if(!urls.has(id)){
+  urls.set(id,URL.createObjectURL(f))
+  library.push({id,title:pendingSong.t.title,artist:pendingSong.t.artist,quality:f.name.split('.').pop().toUpperCase()})
+ }
+ playLinked(library.find(x=>x.id===id))
+}
+function playLinked(track){
+ if(!track||guest())return
+ const {t,songs}=pendingSong
+ if(modal.open)modal.close()
+ d.links??={}
+ d.links[t.link]=track.id
+ const pool=sources()
+ queue=[track,...songs.slice(songs.indexOf(t)+1).map(x=>matchTrack(x,pool)).filter(x=>x&&x!==track)]
+ idx=0;loadTrack();toggle()
+}
+
 function liveRows(short){
  const state=charts.get(market)
  const recent=!short&&modeLive===1
  liveItems=recent?state.items.filter(t=>t.date&&t.date<=new Date().toISOString().slice(0,10)).sort((a,b)=>b.date.localeCompare(a.date)):state.items
  const note=state.busy?'Updating…':state.error?'Refresh failed. Try again.':state.updated?'Chart updated '+state.updated:''
  const title='<p>iTunes · '+markets[market][3]+' · '+esc(note)+'</p>'
+ const pool=sources()
  const content=liveItems.slice(0,short?5:recent?20:100).map((t,i)=>{
   const artwork=t.cover?'<img loading="lazy" alt="" src="'+esc(t.cover)+'">':'<span>♫</span>'
-  return '<button class="hit" onclick="openSong('+i+')"><span>'+(recent?'↗':t.rank)+'</span>'+artwork+'<div class=grow><b>'+esc(t.title)+'</b><small>'+esc(t.artist)+(recent?' · '+esc(t.date):'')+'</small></div>'+(recent?'':'↗')+'</button>'
+  return '<button class="hit" onclick="openSong('+i+')"><span>'+(recent?'♫':t.rank)+'</span>'+artwork+'<div class=grow><b>'+esc(t.title)+'</b><small>'+esc(t.artist)+(matchTrack(t,pool)?' · ▶ Ready':' · + Link')+(recent?' · '+esc(t.date):'')+'</small></div>'+(matchTrack(t,pool)?'▶':'+')+'</button>'
  }).join('')
  return title+'<div class="'+(short?'spotlight':'chartList')+'">'+content+'</div>'+(state.error||!short?button('Refresh chart','loadChart(market,true);render()'):'')
 }
@@ -385,7 +427,7 @@ function discoveryScreen(){
  const top='<h2>Discover</h2>'+marketButtons()+'<div class="line actions">'+tabs.map((t,i)=>button(t,'openLive('+i+')',i===modeLive?'active':'')).join('')+'</div>'
  if(modeLive!==2){
   loadChart(market)
-  return top+'<p>'+(modeLive?'Newest releases on this chart. ':'')+'Tap a track to open Apple Music. Charts may include other languages.</p><div id=liveChart>'+liveRows(false)+'</div>'
+  return top+'<p>'+(modeLive?'Newest releases on this chart. ':'')+'Tap a track to play your matching audio or link a file. Charts may include other languages.</p><div id=liveChart>'+liveRows(false)+'</div>'
  }
  const prompt=markets[market][4]
  return top+'<p>Search the '+(market===2?'US':'Indian')+' Apple Music catalog by artist. Results can span languages.</p><div class=line><input id=artistBox class=grow placeholder="'+prompt+'" value="'+esc(artistQuery)+'" onkeydown="if(event.key===\'Enter\')artistLookup(this.value)">'+button('Search','artistLookup(artistBox.value)','primary')+'</div><p>Try '+button(prompt,'artistLookup(markets[market][4])')+'</p><div id=artistResults>'+artistHTML()+'</div>'
@@ -394,7 +436,7 @@ function artistHTML(){
  if(!artistState)return ''
  if(artistState.busy)return '<p>Finding artists…</p>'
  if(artistState.error)return '<p>Artist search unavailable. Please retry.</p>'
- return artistState.items.map((x,i)=>'<div class=row>'+button('Releases','artistSongs('+i+')')+'<a class="row artistLink grow" href="'+esc(x.link)+'"><div class=grow><b>'+esc(x.name)+'</b><small>'+esc(x.genre||'Artist')+'</small></div>↗</a></div>').join('')||'<p>No artists found. Try another spelling.</p>'
+ return artistState.items.map((x,i)=>'<button class="hit" onclick="artistSongs('+i+')"><div class=grow><b>'+esc(x.name)+'</b><small>'+esc(x.genre||'Artist')+'</small></div>Releases ›</button>').join('')||'<p>No artists found.</p>'
 }
 async function artistLookup(q){
  artistQuery=q.trim()
@@ -420,6 +462,7 @@ async function artistSongs(i){
   if(!panel.isConnected||state!==artistState)return
   const today=new Date().toISOString().slice(0,10)
   const songs=results.filter(x=>x.kind==='song'&&x.releaseDate?.slice(0,10)<=today&&safeLink(x.trackViewUrl)).sort((a,b)=>b.releaseDate.localeCompare(a.releaseDate))
-  panel.innerHTML=back+'<h2>'+esc(artist.name)+'</h2><p>Recent songs · Opens in Apple Music</p>'+(songs.map(x=>'<a class="row artistLink" href="'+esc(safeLink(x.trackViewUrl))+'"><div class=grow><b>'+esc(x.trackName)+'</b><small>'+esc(x.releaseDate.slice(0,10))+' · '+esc(x.collectionName)+'</small></div>↗</a>').join('')||'<p>No releases found.</p>')
+  artistTracks=songs.map(x=>({title:x.trackName,artist:x.artistName,link:x.trackViewUrl}))
+  panel.innerHTML=back+'<h2>'+esc(artist.name)+'</h2><p>Play from your files or connected library</p>'+(songs.map((x,i)=>'<button class="hit" onclick="openSong('+i+',true)"><div class=grow><b>'+esc(x.trackName)+'</b><small>'+esc(x.releaseDate.slice(0,10))+' · '+esc(x.collectionName)+'</small></div>'+(matchTrack(artistTracks[i],sources())?'▶':'+')+'</button>').join('')||'<p>No releases found.</p>')
  }catch{panel.innerHTML=back+'<p>Could not load releases. Please retry.</p>'}
 }

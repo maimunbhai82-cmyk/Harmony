@@ -1,6 +1,6 @@
-﻿# Harmony Discover 1.5
+﻿# Harmony Linked 1.6
 
-Home and Discover show live iTunes charts. Bangla maps to Bengali in India, Hindi to Bollywood in India and English to US Pop. Charts and artist searches may include other languages. Charts refresh after 15 minutes on reopening or manually. New releases sorts chart entries by date. Find artists then select Releases for recent artist songs beyond the chart. Online listings open Apple Music externally. Availability varies by region and subscription. Searches go directly to iTunes. No Apple credentials are stored.
+Home and Discover show live iTunes charts. Bangla maps to Bengali in India, Hindi to Bollywood in India and English to US Pop. Charts and artist searches may include other languages. Charts refresh after 15 minutes on reopening or manually. New releases sorts chart entries by date. Find artists then select Releases for recent artist songs beyond the chart. Select a song to play an exact artist and title match from your own files or connected library. Otherwise link a recording manually. Reopen local files after restart. Chart feeds supply metadata only. Availability varies by region and subscription. Searches go directly to iTunes. No Apple credentials are stored.
 
 This Android preview installs separately from prior builds.
 
