@@ -1,4 +1,8 @@
-# Harmony local preview
+﻿# Harmony Online 1.1
+
+Select Audius for live trending tracks. Enter a search term and press Search Audius. Tap a track to open its official Audius page in your browser or installed app. Hearts save metadata in Harmony. Audius audio is not copied into Harmony and is outside the local equalizer and room queue. The Android build uses a separate app ID to preserve the original offline preview and its data.
+
+## Web server
 
 Use Node 24 with built-in SQLite. From this directory run `node server.mjs` and open http://127.0.0.1:8787. No npm packages are required. The temporary preview ends when the workspace runtime stops.
 
@@ -10,8 +14,21 @@ Test rooms in two browser profiles using separate accounts and matching files. C
 
 Development build only. Before internet deployment add HTTPS reverse proxying, stricter request validation and rate limits, persistent session and token management, privacy controls, provider compliance review, multi-device testing and monitoring. No hosted audio catalog or redistribution rights are included.
 
-## Android offline edition
+## Android player
 
-Requires Android 8 or later and an updated Android System WebView. Use Add music to select audio from the system picker. Playback, playlists, favorites, equalizer profiles, queue, history, sleep timer and LRC lyrics work locally. Reopen tracks after restarting. The APK requests no Internet permission. Rooms, accounts and provider imports are web-only. Background playback depends on Android keeping the activity alive.
+Requires Android 8 or later and an updated Android System WebView. Use Add music to select audio from the system picker. Playback, playlists, favorites, equalizer profiles, queue, history, sleep timer and LRC lyrics work locally. Reopen tracks after restarting. The APK uses Internet access for optional HTTPS library streaming. Rooms, accounts and provider imports are web-only. Background playback depends on Android keeping the activity alive.
 
 To build, open Actions → Build Harmony Android and download the Harmony-Android artifact from a successful run. This produces a debug APK with a temporary signing key. Different CI runs may require uninstalling the prior APK, which clears its local data. For local builds use Windows PowerShell 7, JDK 17 and Android SDK Platform 35 plus Build Tools 35.0.0. Set JAVA_HOME and ANDROID_HOME and run ./android/build.ps1. Keep android/debug.jks private. Use a separate release key for distribution.
+
+
+## Private streaming API
+
+Use a dedicated directory containing only audio you own or are authorized to stream. This is a single shared library. Anyone with the library key can read all tracks. No music is bundled or pulled from providers.
+
+1. Copy .env.example to .env. Set MUSIC_DIR to the absolute folder path and MUSIC_KEY to a random 32-byte hex string. Generate one locally with Node using crypto.randomBytes(32).toString("hex"). Keep .env private.
+2. Start node --env-file=.env server.mjs on Node 24. Open My Library → Connect streaming library and enter the key. The catalog reads the top level of the folder. Use Artist - Album - Title filenames.
+3. For Android build the updated APK. Use a trusted HTTPS reverse proxy pointing to the loopback server and expose only /music/ for streaming. Set ORIGIN to the public HTTPS origin. Disable proxy access logs for playback URLs because they carry temporary access tickets. Enter the server origin and key on the phone. The phone cannot reach your computer via 127.0.0.1.
+4. Reconnect after restarting the app, rotating the key, restarting the server or when tickets expire after 24 hours. Each room listener must have permission and connect separately. Never share your library key in rooms.
+
+GET /music/tracks accepts Authorization Bearer with MUSIC_KEY and returns metadata plus per-track tickets. GET or HEAD /music/play/{ticket} serves original bytes and supports single HTTP Range requests. Streams use MP3, AAC, M4A, FLAC, WAV, Ogg, Opus or WebM depending on device support. No transcoding. Keep the server private and restrict access to trusted devices.
+

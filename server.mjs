@@ -4,7 +4,9 @@ import {randomBytes,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {readFileSync} from 'node:fs'
 import {env} from './env.mjs'
+import {libraryAPI} from './stream.mjs'
 const port=Number(env.PORT||8787), origin=env.ORIGIN||'http://127.0.0.1:'+port
+const music=libraryAPI(env,origin)
 const db=new DatabaseSync(new URL('harmony.db',import.meta.url))
 db.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,key BLOB,data TEXT);
 CREATE TABLE IF NOT EXISTS lists(id TEXT PRIMARY KEY,owner TEXT,data TEXT);`)
@@ -38,6 +40,11 @@ export const server=createServer(async(req,res)=>{
  try{
  res.setHeader('Cache-Control','no-store')
  const {pathname:path,searchParams:q}=new URL(req.url,origin)
+ if(path.startsWith('/music/')){
+  try{await music(req,res,new URL(req.url,origin))}
+  catch{if(!res.headersSent){res.statusCode=503;res.end()}else res.destroy()}
+  return
+ }
  if(['/','/app.js','/rooms.js','/style.css'].includes(path)){
  res.setHeader('Content-Type',path==='/'?'text/html; charset=utf-8':path.endsWith('js')?'text/javascript':'text/css')
  return res.end(readFileSync(new URL('.'+(path==='/'?'/index.html':path),import.meta.url)))
