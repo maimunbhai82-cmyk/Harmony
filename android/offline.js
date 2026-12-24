@@ -1,4 +1,4 @@
-﻿// The Android edition keeps all preferences and playlists on this device.
+// The Android edition keeps all preferences and playlists on this device.
 api = async function(op,b={}){
  const lists=JSON.parse(localStorage.playlists||'[]')
  if(op==='state')return {user:'On device',data:JSON.parse(localStorage.prefs||'{}'),lists,connected:[],rooms:[]}
@@ -18,12 +18,6 @@ account.onclick=()=>go('Settings')
 const webRender=render
 render=function(){
  webRender()
- if(page==='Home'){
-  $('.hero p').textContent='Stream free music right here'
-  $('.hero button:last-child').replaceWith(Object.assign(document.createElement('button'),{textContent:'▶ Free Music',onclick:()=>{search.value='';go('Free Music')}}))
-  const shortcuts=$('.grid')
-  if(shortcuts&&!d.history?.length)shortcuts.innerHTML=['My Library','Equalizer','Playlists','Favorites'].map((s,i)=>`<button class=card onclick="go('${s}')">${art({},i)}<b>${s}</b></button>`).join('')
- }
  if(page==='Settings'){
    const heading=view.querySelectorAll('h2')[1]
    while(heading.nextSibling)heading.nextSibling.remove()
