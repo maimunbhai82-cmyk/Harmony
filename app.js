@@ -20,12 +20,12 @@ function auth(){
 }
 account.onclick=auth
 async function login(create){await api(create?'register':'login',{name:username.value,password:pw.value});location.reload()}
-const pages=['Home','Explore','Search','My Library','Playlists','Listening Rooms','Favorites','Equalizer','Queue','Settings','Audius']
-const icons=['⌂','◎','⌕','▥','♫','◉','♡','☷','≡','⚙','♫']
+const pages=['Home','Free Music','Explore','Search','My Library','Playlists','Listening Rooms','Favorites','Equalizer','Queue','Settings','Audius']
+const icons=['⌂','▷','◎','⌕','▥','♫','◉','♡','☷','≡','⚙','♫']
 const button=(label,action,cls='')=>`<button class="${cls}" onclick="${action}">${esc(label)}</button>`
-function go(s){if(s==='Audius'&&!audiusStatus)return discoverMusic(search.value);page=s;location.hash=s;render();window.scrollTo(0,0)}
+function go(s){if(s==='Free Music'&&!freeStatus)loadFree();if(s==='Audius'&&!audiusStatus)return discoverMusic(search.value);page=s;location.hash=s;render();window.scrollTo(0,0)}
 window.onhashchange=()=>{page=decodeURIComponent(location.hash.slice(1))||'Home';render()}
-search.oninput=()=>{if(page!=='Audius')go('Search')}
+search.oninput=()=>{if(page==='Free Music')return render();if(page!=='Audius')go('Search')}
 search.onkeydown=e=>{if(e.key==='Enter'&&page==='Audius')discoverMusic(search.value)}
 const art=(t,i)=>`<div class=art style="--c:${['#fe796c','#a677ff','#35c8bd','#f2ac52','#6478fa'][i%5]}">${/^https:\/\//.test(t.cover)?'<img alt="" src="'+esc(t.cover)+'">':'♫'}</div>`
 const all=()=>[...new Map([...(d.audiusSaved||[]),...library,...state.lists.flatMap(l=>l.tracks)].map(t=>[key(t),t])).values()]
@@ -47,6 +47,7 @@ function render(){
  h+=recent.length?cards(recent.slice(0,5)):'<div class=grid>'+['My Library','Equalizer','Listening Rooms','Settings'].map((s,i)=>`<button class=card onclick="go('${s}')">${art({},i).replace('♫',['♫','☷','◉','↗'][i])}<b>${s}</b><small>${['Open local audio','Shape your sound','Invite friends','Connect services'][i]}</small></button>`).join('')+'</div>'
  break
  case 'Explore':h+='<p>From your library, prioritizing recently played artists</p>'+cards(a.sort((x,y)=>Number(recent.some(r=>r.artist===y.artist))-Number(recent.some(r=>r.artist===x.artist))));break
+ case 'Free Music':h+=freePanel();break
  case 'Audius':h+=audiusPanel();break
  case 'Search':h+=button('Search Audius','discoverMusic(search.value)','primary')+rows(a.filter(t=>search.value.toLowerCase().split(' ').every(w=>Object.values(t).join(' ').toLowerCase().includes(w))));break
  case 'My Library':h+=add()+' '+button('Connect streaming library','streamDialog()')+(library.some(isStream)?button('Disconnect','disconnectMusic()'):'')+'<p>Use Artist - Album - Title filenames. Reopen local files or reconnect your streaming library after restarting.</p>'+rows(a);break
@@ -138,9 +139,10 @@ function loadTrack(){
  else if(t)say('Add the matching audio file to listen')
  render()
 }
-function start(i){
+async function start(i){
  if(guest())return say('Host controls playback')
  const t=shown[i]
+ if(t.id?.startsWith('openverse-')&&!urls.has(t.id)){init();await loadFree();if(!urls.has(t.id))return say('This track is unavailable on Openverse')}
  if(t.p==='audius')return visitAudius(t)
  if(t.p){window.open((t.p==='spotify'?'https://open.spotify.com/track/':'https://www.youtube.com/watch?v=')+encodeURIComponent(t.id),'_blank','noopener');return}
  queue=shown.filter(x=>!x.p);idx=queue.indexOf(t);loadTrack();toggle()
@@ -243,5 +245,35 @@ function visitAudius(t){
  if(url.origin!=='https://audius.co'||url.username||url.password)return say('Invalid Audius link')
  audio.pause();publish()
  location.assign(url.href)
+}
+
+
+const openIds=new Set(['264081','418210','209315','570463','655513','475737','478306','562732','533141','507206','547270'])
+let freeTracks=[],freeStatus='',freeBusy=false
+function freePanel(){
+ const q=search.value.toLowerCase().trim()
+ const matches=freeTracks.filter(t=>(t.title+' '+t.artist).toLowerCase().includes(q))
+ return '<p>Play CC0 music here with the Harmony equalizer. MP3 previews from Freesound via Openverse may vary in length.</p>'+button(freeBusy?'Loading…':'Refresh catalog','loadFree()', 'primary')+'<p>'+esc(freeStatus)+'</p>'+(matches.length?rows(matches):freeBusy?'':'<p>Try refreshing or clearing your search.</p>')
+}
+async function loadFree(){
+ if(freeBusy)return
+ freeBusy=true;freeStatus='Checking Openverse…'
+ if(page==='Free Music')render()
+ try{
+  const r=await fetch('https://api.openverse.org/v1/audio/?q=music&license=cc0&length=medium&page_size=20',{credentials:'omit',signal:AbortSignal.timeout(18000)})
+  if(!r.ok)throw Error('Catalog request failed ('+r.status+')')
+  const next=[]
+  for(const x of (await r.json()).results){
+   const match=/^https:\/\/cdn\.freesound\.org\/previews\/\d+\/(\d+)_\d+-hq\.mp3$/.exec(x.url)
+   if(!match||!openIds.has(match[1])||x.license!=='cc0'||x.mature||!x.id)continue
+   const id='openverse-'+x.id
+   urls.set(id,x.url)
+   next.push({id,title:x.title,artist:x.creator,quality:'CC0 · MP3 preview',album:'Openverse · CC0'})
+  }
+  freeTracks=next
+  library=[...library.filter(t=>!t.id.startsWith('openverse-')),...next]
+  freeStatus=next.length+' tracks available · Tap a title to play'
+ }catch(e){freeStatus='Could not refresh Openverse. Check your connection and try again.'}
+ finally{freeBusy=false;if(page==='Free Music')render()}
 }
 
