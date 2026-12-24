@@ -1,4 +1,4 @@
-﻿package app.harmony.local;
+package app.harmony.local;
 
 import android.app.Activity;
 import android.os.Bundle;
