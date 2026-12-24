@@ -13,11 +13,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: maimunbhai82-cmyk/Harmony
     steps:
-      - name: Publish verified build 16 once
+      - name: Publish verified build 19 once
         run: |
           set -eu
           sha="$GITHUB_SHA"
-          gh run download 51658755319 -n Harmony-Android
+          gh run download 51660568453 -n Harmony-Android
           test -s Harmony.apk
           sha256sum Harmony.apk > Harmony.apk.sha256
-          gh release create v1.4-preview Harmony.apk Harmony.apk.sha256 --target "$sha" --prerelease --title 'Harmony Music 1.4 preview' --notes 'Browse Bangla, historical Hindustani, English and classical recordings on Home. Original public-domain files from Wikimedia Commons. Separate Android debug app from workflow run 51658755319. Download Harmony.apk directly. Android 8 or newer with a current WebView required.'
+          gh release create v1.5-preview Harmony.apk Harmony.apk.sha256 --target "$sha" --prerelease --title 'Harmony Discover 1.5 preview' --notes 'Live Bengali, Bollywood and US Pop charts, new releases and artist search. Online tracks open in Apple Music. Public-domain library plays inside Harmony. Separate Android debug app from workflow run 51660568453. Download Harmony.apk directly. Android 8 or newer with a current WebView required.'
