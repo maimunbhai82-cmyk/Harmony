@@ -1,0 +1,30 @@
+name: Build Harmony Android
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile and verify debug APK
+        shell: pwsh
+        run: ./android/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Harmony-Android
+          path: android/Harmony.apk
+          if-no-files-found: error
