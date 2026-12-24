@@ -16,7 +16,7 @@ jobs:
       - name: Publish verified build 6 once
         run: |
           set -eu
-          sha=$(gh run view 51653240921 --json headSha --jq .headSha)
+          sha="$GITHUB_SHA"
           gh run download 51653240921 -n Harmony-Android
           test -s Harmony.apk
           sha256sum Harmony.apk > Harmony.apk.sha256
