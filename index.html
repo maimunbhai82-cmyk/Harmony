@@ -1,0 +1,6 @@
+﻿<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Harmony</title><link rel=stylesheet href=/style.css>
+<aside><strong>🎚︎ Harmony</strong><nav></nav></aside>
+<main><header><input id=search placeholder="Search music, artists, albums…" aria-label=Search><button id=account></button></header><section></section></main>
+<footer><button id=current onclick="go('Player')">No track selected</button><div><div id=controls><button id=shuffle>⤨</button><button onclick="step(-1)">❮</button><button id=play>▶</button><button onclick="step(1)">❯</button><button id=repeat>↻</button></div><small id=elapsed>0:00</small> <input type=range id=seek value=0 step=.1 aria-label=Seek> <small id=total>0:00</small></div><div><button onclick="go('Equalizer')">EQ</button><input id=volume type=range min=0 max=1 step=.01 value=.8 aria-label=Volume><button onclick="go('Queue')">☰</button></div></footer>
+<input hidden multiple type=file accept="audio/*,.lrc" id=files><dialog></dialog><output hidden></output><script src=/app.js></script><script src=/rooms.js></script></html>
+

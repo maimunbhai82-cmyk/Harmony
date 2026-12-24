@@ -1,0 +1,7 @@
+.env
+*.db*
+*.jks
+*.keystore
+*.apk*
+android/build/
+
