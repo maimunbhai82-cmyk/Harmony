@@ -31,15 +31,16 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri target=req.getUrl();
-                if(req.isForMainFrame() && "https".equals(target.getScheme()) && "audius.co".equals(target.getHost())){
+                if(req.isForMainFrame() && "https".equals(target.getScheme()) && ("audius.co".equals(target.getHost()) || "music.apple.com".equals(target.getHost()) || "itunes.apple.com".equals(target.getHost()))){
                     try { startActivity(new Intent(Intent.ACTION_VIEW,target)); }
-                    catch(android.content.ActivityNotFoundException e){ android.widget.Toast.makeText(MainActivity.this,"Install a browser to open Audius",android.widget.Toast.LENGTH_SHORT).show(); }
+                    catch(android.content.ActivityNotFoundException e){ android.widget.Toast.makeText(MainActivity.this,"Install a browser to open this link",android.widget.Toast.LENGTH_SHORT).show(); }
                     return true;
                 }
                 return !target.toString().startsWith(HOME);
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
                 String url=req.getUrl().toString();
+                if(!req.isForMainFrame() && "https".equals(req.getUrl().getScheme()) && req.getUrl().getHost()!=null && ("itunes.apple.com".equals(req.getUrl().getHost()) || req.getUrl().getHost().endsWith(".mzstatic.com")))return null;
                 if(url.startsWith("https://commons.wikimedia.org/w/api.php?") || url.startsWith("https://upload.wikimedia.org/wikipedia/commons/"))return null;
                 if(url.startsWith("https://api.audius.co/v1/tracks/search?") || url.startsWith("https://api.audius.co/v1/tracks/trending?"))return null;
                 if(url.startsWith(HOME)){

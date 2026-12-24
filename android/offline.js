@@ -12,8 +12,8 @@ api = async function(op,b={}){
  }
  throw Error('Available in Harmony online')
 }
-pages.splice(6,1)
-icons.splice(6,1)
+pages.splice(7,1)
+icons.splice(7,1)
 account.onclick=()=>go('Settings')
 const webRender=render
 render=function(){
