@@ -1,7 +1,10 @@
-﻿# Harmony Free 1.2
+﻿# Harmony Classics 1.3
 
-Choose Free Music to play a curated selection of CC0 MP3 previews directly in Harmony. The player checks the Openverse API license and Freesound host against a curated list. Availability and preview length can change. Refresh the catalog to restore streams after restarting. See https://api.openverse.org/v1/ and https://creativecommons.org/publicdomain/zero/1.0/ for details. This preview installs separately from earlier versions.
+Open Free Music to play original Ogg recordings from the Musopen collection on Wikimedia Commons. This edition includes a searchable catalog of 198 classical recordings, including standalone movements. Audio streams directly from Wikimedia. No API key or playback login is required. Search by title or composer and select Play all to queue matches.
 
+The catalog snapshot includes Commons page IDs and source URLs, not audio. Refresh checks those IDs against the MediaWiki API and keeps originals marked Public domain and Copyrighted=False. Availability can change. For source details, append the page ID to https://commons.wikimedia.org/wiki/Special:Redirect/page/ . Collection https://commons.wikimedia.org/wiki/Category:Musopen
+
+This debug preview installs separately from earlier versions. Playlists and app data remain separate.
 Select Audius for live trending tracks. Enter a search term and press Search Audius. Tap a track to open its official Audius page in your browser or installed app. Hearts save metadata in Harmony. Audius audio is not copied into Harmony and is outside the local equalizer and room queue. The Android build uses a separate app ID to preserve the original offline preview and its data.
 
 ## Web server
@@ -33,5 +36,6 @@ Use a dedicated directory containing only audio you own or are authorized to str
 4. Reconnect after restarting the app, rotating the key, restarting the server or when tickets expire after 24 hours. Each room listener must have permission and connect separately. Never share your library key in rooms.
 
 GET /music/tracks accepts Authorization Bearer with MUSIC_KEY and returns metadata plus per-track tickets. GET or HEAD /music/play/{ticket} serves original bytes and supports single HTTP Range requests. Streams use MP3, AAC, M4A, FLAC, WAV, Ogg, Opus or WebM depending on device support. No transcoding. Keep the server private and restrict access to trusted devices.
+
 
 
