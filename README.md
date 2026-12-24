@@ -1,4 +1,10 @@
-﻿# Harmony Music 1.4
+﻿# Harmony Discover 1.5
+
+Home and Discover show live iTunes charts. Bangla maps to Bengali in India, Hindi to Bollywood in India and English to US Pop. Charts and artist searches may include other languages. Charts refresh after 15 minutes on reopening or manually. New releases sorts chart entries by date. Find artists then select Releases for recent artist songs beyond the chart. Online listings open Apple Music externally. Availability varies by region and subscription. Searches go directly to iTunes. No Apple credentials are stored.
+
+This Android preview installs separately from prior builds.
+
+## Archive library
 
 Browse six colorful Home categories. Choose Bangla, Hindi (Hindustani archive), English, Classical, All songs or Favorites. The vocal collection contains four Bengali recordings, two 1904 Hindustani performances by Gauhar Jaan and five vintage English songs. The historical catalog describes the two recordings as Hindustani. They are not verified as modern standard Hindi. This release contains no commercial pop catalog.
 
@@ -37,6 +43,7 @@ Use a dedicated directory containing only audio you own or are authorized to str
 4. Reconnect after restarting the app, rotating the key, restarting the server or when tickets expire after 24 hours. Each room listener must have permission and connect separately. Never share your library key in rooms.
 
 GET /music/tracks accepts Authorization Bearer with MUSIC_KEY and returns metadata plus per-track tickets. GET or HEAD /music/play/{ticket} serves original bytes and supports single HTTP Range requests. Streams use MP3, AAC, M4A, FLAC, WAV, Ogg, Opus or WebM depending on device support. No transcoding. Keep the server private and restrict access to trusted devices.
+
 
 
 

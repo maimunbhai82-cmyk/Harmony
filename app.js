@@ -20,8 +20,8 @@ function auth(){
 }
 account.onclick=auth
 async function login(create){await api(create?'register':'login',{name:username.value,password:pw.value});location.reload()}
-const pages=['Home','Free Music','Explore','Search','My Library','Playlists','Listening Rooms','Favorites','Equalizer','Queue','Settings','Audius']
-const icons=['⌂','▷','◎','⌕','▥','♫','◉','♡','☷','≡','⚙','♫']
+const pages=['Home','Discover','Free Music','Explore','Search','My Library','Playlists','Listening Rooms','Favorites','Equalizer','Queue','Settings','Audius']
+const icons=['⌂','◈','▷','◎','⌕','▥','♫','◉','♡','☷','≡','⚙','♫']
 const button=(label,action,cls='')=>`<button class="${cls}" onclick="${action}">${esc(label)}</button>`
 function go(s){if(s==='Free Music'&&!freeStatus)loadFree();if(s==='Audius'&&!audiusStatus)return discoverMusic(search.value);page=s;location.hash=s;render();window.scrollTo(0,0)}
 window.onhashchange=()=>{page=decodeURIComponent(location.hash.slice(1))||'Home';render()}
@@ -43,12 +43,13 @@ function render(){
  let h='<h2>'+esc(page)+'</h2>'
  switch(page){
  case 'Home':
- h=homeShelves(recent)
+ h=liveHome()+homeShelves(recent)
  break
+ case 'Discover':h=discoveryScreen();break
  case 'Explore':h+='<p>From your library, prioritizing recently played artists</p>'+cards(a.sort((x,y)=>Number(recent.some(r=>r.artist===y.artist))-Number(recent.some(r=>r.artist===x.artist))));break
  case 'Free Music':h+=freePanel();break
  case 'Audius':h+=audiusPanel();break
- case 'Search':h+=button('Search Audius','discoverMusic(search.value)','primary')+rows(a.filter(t=>search.value.toLowerCase().split(' ').every(w=>Object.values(t).join(' ').toLowerCase().includes(w))));break
+ case 'Search':h+=button('Find artists','artistLookup(search.value)')+' '+button('Search Audius','discoverMusic(search.value)','primary')+rows(a.filter(t=>search.value.toLowerCase().split(' ').every(w=>Object.values(t).join(' ').toLowerCase().includes(w))));break
  case 'My Library':h+=add()+' '+button('Connect streaming library','streamDialog()')+(library.some(isStream)?button('Disconnect','disconnectMusic()'):'')+'<p>Use Artist - Album - Title filenames. Reopen local files or reconnect your streaming library after restarting.</p>'+rows(a);break
  case 'Favorites':h+=rows(a.filter(x=>d.likes?.includes(key(x))));break
  case 'Artist':case 'Album':h+='<h2>'+esc(detail)+'</h2>'+rows(a.filter(x=>x[page.toLowerCase()]===detail));break
@@ -311,4 +312,114 @@ async function loadFree(){
   setCatalog(commonsCatalog.filter(x=>urls.has('commons-'+x.id)))
   freeStatus='Using saved catalog · Internet required to play'
  }finally{freeBusy=false;if(page==='Free Music')render()}
+}
+
+const markets=[
+ ['Bangla','in','100046','Bengali · India','Anupam Roy'],
+ ['Hindi','in','1263','Bollywood · India','Arijit Singh'],
+ ['English','us','14','Pop · United States','Taylor Swift']
+]
+let market=0,modeLive=0,artistQuery='',liveItems=[]
+const charts=new Map()
+function safeLink(value,kind){
+ try{
+  const u=new URL(value)
+  if(u.protocol==='https:'&&!u.username&&!u.password&&(kind==='image'?/^is[0-9]+-ssl\.mzstatic\.com$/.test(u.hostname):u.hostname==='music.apple.com'||u.hostname==='itunes.apple.com'))return u.href
+ }catch{}
+ return ''
+}
+async function appleJSON(path){
+ const r=await fetch('https://itunes.apple.com/'+path,{credentials:'omit',signal:AbortSignal.timeout(18000)})
+ if(!r.ok)throw Error('Music service returned '+r.status)
+ return r.json()
+}
+function loadChart(i,force=false){
+ const prev=charts.get(i)
+ if(prev?.busy||(!force&&prev&&Date.now()-prev.at<900000))return
+ const state={busy:true,items:prev?.items||[],at:Date.now()}
+ charts.set(i,state)
+ const [,country,genre]=markets[i]
+ appleJSON(country+'/rss/topsongs/limit=100/genre='+genre+'/json').then(({feed})=>{
+  const entries=[feed.entry||[]].flat()
+  const items=entries.map((x,j)=>({rank:j+1,title:x['im:name']?.label,artist:x['im:artist']?.label,
+   cover:safeLink(x['im:image']?.slice(-1)[0]?.label,'image'),link:safeLink(x.id?.label),date:x['im:releaseDate']?.label?.slice(0,10)})).filter(x=>x.title&&x.link)
+  if(!items.length)throw Error('Empty chart')
+  state.items=items
+  state.updated=feed.updated?.label?.slice(0,10)
+ }).catch(()=>{state.error=true}).finally(()=>{
+  state.busy=false
+  if((page==='Home'||page==='Discover')&&market===i&&$('#liveChart'))$('#liveChart').innerHTML=liveRows(page==='Home')
+ })
+}
+function chooseMarket(i){
+ market=i;artistQuery='';artistState=null
+ render()
+}
+function openLive(i){modeLive=i;go('Discover')}
+function marketButtons(){
+ return '<div class="line picks">'+markets.map(([name],i)=>button(name,'chooseMarket('+i+')',market===i?'active':'')).join('')+'</div>'
+}
+function openSong(i){
+ const link=safeLink(liveItems[i]?.link)
+ if(link){if(!guest()){audio.pause();publish()}location.assign(link)}
+}
+function liveRows(short){
+ const state=charts.get(market)
+ const recent=!short&&modeLive===1
+ liveItems=recent?state.items.filter(t=>t.date&&t.date<=new Date().toISOString().slice(0,10)).sort((a,b)=>b.date.localeCompare(a.date)):state.items
+ const note=state.busy?'Updating…':state.error?'Refresh failed. Try again.':state.updated?'Chart updated '+state.updated:''
+ const title='<p>iTunes · '+markets[market][3]+' · '+esc(note)+'</p>'
+ const content=liveItems.slice(0,short?5:recent?20:100).map((t,i)=>{
+  const artwork=t.cover?'<img loading="lazy" alt="" src="'+esc(t.cover)+'">':'<span>♫</span>'
+  return '<button class="hit" onclick="openSong('+i+')"><span>'+(recent?'↗':t.rank)+'</span>'+artwork+'<div class=grow><b>'+esc(t.title)+'</b><small>'+esc(t.artist)+(recent?' · '+esc(t.date):'')+'</small></div>'+(recent?'':'↗')+'</button>'
+ }).join('')
+ return title+'<div class="'+(short?'spotlight':'chartList')+'">'+content+'</div>'+(state.error||!short?button('Refresh chart','loadChart(market,true);render()'):'')
+}
+function liveHome(){
+ loadChart(market)
+ return '<div class="line welcome"><h2>Trending now</h2>'+button('Full chart','openLive(0)')+'</div>'+marketButtons()+'<div id=liveChart>'+liveRows(true)+'</div><div class="line actions">'+button('New releases','openLive(1)','primary')+button('Find artists','openLive(2)')+'</div>'
+}
+let artistState=null
+function discoveryScreen(){
+ const tabs=['Trending','New releases','Artist search']
+ const top='<h2>Discover</h2>'+marketButtons()+'<div class="line actions">'+tabs.map((t,i)=>button(t,'openLive('+i+')',i===modeLive?'active':'')).join('')+'</div>'
+ if(modeLive!==2){
+  loadChart(market)
+  return top+'<p>'+(modeLive?'Newest releases on this chart. ':'')+'Tap a track to open Apple Music. Charts may include other languages.</p><div id=liveChart>'+liveRows(false)+'</div>'
+ }
+ const prompt=markets[market][4]
+ return top+'<p>Search the '+(market===2?'US':'Indian')+' Apple Music catalog by artist. Results can span languages.</p><div class=line><input id=artistBox class=grow placeholder="'+prompt+'" value="'+esc(artistQuery)+'" onkeydown="if(event.key===\'Enter\')artistLookup(this.value)">'+button('Search','artistLookup(artistBox.value)','primary')+'</div><p>Try '+button(prompt,'artistLookup(markets[market][4])')+'</p><div id=artistResults>'+artistHTML()+'</div>'
+}
+function artistHTML(){
+ if(!artistState)return ''
+ if(artistState.busy)return '<p>Finding artists…</p>'
+ if(artistState.error)return '<p>Artist search unavailable. Please retry.</p>'
+ return artistState.items.map((x,i)=>'<div class=row>'+button('Releases','artistSongs('+i+')')+'<a class="row artistLink grow" href="'+esc(x.link)+'"><div class=grow><b>'+esc(x.name)+'</b><small>'+esc(x.genre||'Artist')+'</small></div>↗</a></div>').join('')||'<p>No artists found. Try another spelling.</p>'
+}
+async function artistLookup(q){
+ artistQuery=q.trim()
+ const state=artistState=artistQuery?{busy:true}:null
+ openLive(2)
+ if(!state)return
+ try{
+  const opts=new URLSearchParams({term:artistQuery,country:markets[market][1],media:'music',entity:'musicArtist',limit:'25'})
+  const data=await appleJSON('search?'+opts)
+  state.items=data.results.map(x=>({id:x.artistId,name:x.artistName,genre:x.primaryGenreName,link:safeLink(x.artistLinkUrl||x.artistViewUrl)})).filter(x=>x.link&&x.name)
+ }catch{state.error=true}
+ finally{state.busy=false;if(state===artistState&&$('#artistResults'))$('#artistResults').innerHTML=artistHTML()}
+}
+
+async function artistSongs(i){
+ const state=artistState,artist=state.items[i],panel=$('#artistResults')
+ if(!artist?.id)return say('No release information for this artist')
+ panel.innerHTML='<p>Loading releases…</p>'
+ const back=button('Back to artists','render()')
+ try{
+  const query=new URLSearchParams({id:artist.id,country:markets[market][1],entity:'song',sort:'recent',limit:'50'})
+  const {results}=await appleJSON('lookup?'+query)
+  if(!panel.isConnected||state!==artistState)return
+  const today=new Date().toISOString().slice(0,10)
+  const songs=results.filter(x=>x.kind==='song'&&x.releaseDate?.slice(0,10)<=today&&safeLink(x.trackViewUrl)).sort((a,b)=>b.releaseDate.localeCompare(a.releaseDate))
+  panel.innerHTML=back+'<h2>'+esc(artist.name)+'</h2><p>Recent songs · Opens in Apple Music</p>'+(songs.map(x=>'<a class="row artistLink" href="'+esc(safeLink(x.trackViewUrl))+'"><div class=grow><b>'+esc(x.trackName)+'</b><small>'+esc(x.releaseDate.slice(0,10))+' · '+esc(x.collectionName)+'</small></div>↗</a>').join('')||'<p>No releases found.</p>')
+ }catch{panel.innerHTML=back+'<p>Could not load releases. Please retry.</p>'}
 }
