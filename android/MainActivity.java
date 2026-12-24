@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri target=req.getUrl();
-                if(req.isForMainFrame() && "https".equals(target.getScheme()) && ("audius.co".equals(target.getHost()) || "music.apple.com".equals(target.getHost()) || "itunes.apple.com".equals(target.getHost()))){
+                if(req.isForMainFrame() && "https".equals(target.getScheme()) && ("audius.co".equals(target.getHost()))){
                     try { startActivity(new Intent(Intent.ACTION_VIEW,target)); }
                     catch(android.content.ActivityNotFoundException e){ android.widget.Toast.makeText(MainActivity.this,"Install a browser to open this link",android.widget.Toast.LENGTH_SHORT).show(); }
                     return true;
