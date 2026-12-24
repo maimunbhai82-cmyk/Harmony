@@ -12,15 +12,15 @@ api = async function(op,b={}){
  }
  throw Error('Available in Harmony online')
 }
-pages.splice(5,1)
-icons.splice(5,1)
+pages.splice(6,1)
+icons.splice(6,1)
 account.onclick=()=>go('Settings')
 const webRender=render
 render=function(){
  webRender()
  if(page==='Home'){
-  $('.hero p').textContent='Explore Audius or play your own music'
-  $('.hero button:last-child').replaceWith(Object.assign(document.createElement('button'),{textContent:'Audius ↗',onclick:()=>discoverMusic()}))
+  $('.hero p').textContent='Stream free music right here'
+  $('.hero button:last-child').replaceWith(Object.assign(document.createElement('button'),{textContent:'▶ Free Music',onclick:()=>{search.value='';go('Free Music')}}))
   const shortcuts=$('.grid')
   if(shortcuts&&!d.history?.length)shortcuts.innerHTML=['My Library','Equalizer','Playlists','Favorites'].map((s,i)=>`<button class=card onclick="go('${s}')">${art({},i)}<b>${s}</b></button>`).join('')
  }
@@ -48,5 +48,6 @@ function storeProfile(){
  d.custom={...d.custom,[s]:[...(d.eq||presets.Normal)]}
  save();modal.close();render()
 }
+
 
 

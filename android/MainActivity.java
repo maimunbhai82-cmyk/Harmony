@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
                 String url=req.getUrl().toString();
+                if(url.startsWith("https://api.openverse.org/v1/audio/?") || url.startsWith("https://cdn.freesound.org/previews/"))return null;
                 if(url.startsWith("https://api.audius.co/v1/tracks/search?") || url.startsWith("https://api.audius.co/v1/tracks/trending?"))return null;
                 if(url.startsWith(HOME)){
                     String file=req.getUrl().getLastPathSegment();
