@@ -13,11 +13,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: maimunbhai82-cmyk/Harmony
     steps:
-      - name: Publish verified build 6 once
+      - name: Publish verified build 10 once
         run: |
           set -eu
           sha="$GITHUB_SHA"
-          gh run download 51653240921 -n Harmony-Android
+          gh run download 51655165439 -n Harmony-Android
           test -s Harmony.apk
           sha256sum Harmony.apk > Harmony.apk.sha256
-          gh release create v1.1-preview Harmony.apk Harmony.apk.sha256 --target "$sha" --prerelease --title 'Harmony Online 1.1 preview' --notes 'Audius search, trending and favorites. Listening opens on Audius. Separate Android debug app from workflow run 51653240921. Download Harmony.apk directly. Android 8 or newer with a current WebView required.'
+          gh release create v1.2-preview Harmony.apk Harmony.apk.sha256 --target "$sha" --prerelease --title 'Harmony Free 1.2 preview' --notes 'Choose Free Music to stream curated CC0 previews inside Harmony via Openverse and Freesound. Separate Android debug app from workflow run 51655165439. Download Harmony.apk directly. Android 8 or newer with a current WebView required.'
