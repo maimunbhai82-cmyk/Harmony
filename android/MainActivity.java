@@ -1,4 +1,4 @@
-package app.harmony.local;
+﻿package app.harmony.local;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -30,10 +30,17 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
-                return !req.getUrl().toString().startsWith(HOME);
+                Uri target=req.getUrl();
+                if(req.isForMainFrame() && "https".equals(target.getScheme()) && "audius.co".equals(target.getHost())){
+                    try { startActivity(new Intent(Intent.ACTION_VIEW,target)); }
+                    catch(android.content.ActivityNotFoundException e){ android.widget.Toast.makeText(MainActivity.this,"Install a browser to open Audius",android.widget.Toast.LENGTH_SHORT).show(); }
+                    return true;
+                }
+                return !target.toString().startsWith(HOME);
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
                 String url=req.getUrl().toString();
+                if(url.startsWith("https://api.audius.co/v1/tracks/search?") || url.startsWith("https://api.audius.co/v1/tracks/trending?"))return null;
                 if(url.startsWith(HOME)){
                     String file=req.getUrl().getLastPathSegment();
                     if(file==null) file="index.html";
@@ -42,6 +49,8 @@ public class MainActivity extends Activity {
                         return new WebResourceResponse(type,"UTF-8",getAssets().open(file));
                     } catch(IOException ignored){}
                 }
+                if(!req.isForMainFrame() && "https".equals(req.getUrl().getScheme())
+                    && req.getUrl().getPath()!=null && req.getUrl().getPath().startsWith("/music/"))return null;
                 return new WebResourceResponse("text/plain","UTF-8",null);
             }
         });
@@ -80,3 +89,4 @@ public class MainActivity extends Activity {
     }
     @Override protected void onDestroy(){web.destroy();super.onDestroy();}
 }
+

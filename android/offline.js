@@ -1,4 +1,4 @@
-// The Android edition keeps all preferences and playlists on this device.
+﻿// The Android edition keeps all preferences and playlists on this device.
 api = async function(op,b={}){
  const lists=JSON.parse(localStorage.playlists||'[]')
  if(op==='state')return {user:'On device',data:JSON.parse(localStorage.prefs||'{}'),lists,connected:[],rooms:[]}
@@ -19,8 +19,8 @@ const webRender=render
 render=function(){
  webRender()
  if(page==='Home'){
-  $('.hero p').textContent='Your offline music player'
-  $('.hero button:last-child').replaceWith(Object.assign(document.createElement('button'),{textContent:'Equalizer',onclick:()=>go('Equalizer')}))
+  $('.hero p').textContent='Explore Audius or play your own music'
+  $('.hero button:last-child').replaceWith(Object.assign(document.createElement('button'),{textContent:'Audius ↗',onclick:()=>discoverMusic()}))
   const shortcuts=$('.grid')
   if(shortcuts&&!d.history?.length)shortcuts.innerHTML=['My Library','Equalizer','Playlists','Favorites'].map((s,i)=>`<button class=card onclick="go('${s}')">${art({},i)}<b>${s}</b></button>`).join('')
  }
@@ -48,4 +48,5 @@ function storeProfile(){
  d.custom={...d.custom,[s]:[...(d.eq||presets.Normal)]}
  save();modal.close();render()
 }
+
 
